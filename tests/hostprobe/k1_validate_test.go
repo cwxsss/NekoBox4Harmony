@@ -158,7 +158,7 @@ func TestK1ExportBodiesStaySideEffectFree(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读取 core/libsingbox14/main.go 失败: %v", err)
 	}
-	text := string(source)
+	text := strings.ReplaceAll(string(source), "\r\n", "\n")
 
 	bodies := map[string]string{}
 	for _, name := range []string{"CGoCheckConfigV1", "CGoValidateSRSFileV1"} {

@@ -1,8 +1,8 @@
 {
   "modelVersion": "6.1.1",
   "dependencies": {
-    "@ohos/hvigor": "file:C:/Program Files/Huawei/DevEco Studio/tools/hvigor/hvigor",
-    "@ohos/hvigor-ohos-plugin": "file:C:/Program Files/Huawei/DevEco Studio/tools/hvigor/hvigor-ohos-plugin"
+    "@ohos/hvigor": "file:E:/DevEnv/deveco-sdk/DevEco26/tools/hvigor/hvigor",
+    "@ohos/hvigor-ohos-plugin": "file:E:/DevEnv/deveco-sdk/DevEco26/tools/hvigor/hvigor-ohos-plugin"
   },
   "properties": {
     "hvigor.dependency.useNpm": false,

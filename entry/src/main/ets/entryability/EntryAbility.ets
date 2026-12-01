@@ -11,7 +11,11 @@ import notificationManager from '@ohos.notificationManager';
 import BusinessError from '@ohos.base';
 import ConfigurationConstant from '@ohos.app.ability.ConfigurationConstant';
 import { initStore, loadSettings, LogStore } from '../model/Store';
-import { subscribeVpnEvents, unsubscribeVpnEvents, VpnEnvelope, subscribeVpnApplied, unsubscribeVpnApplied, VpnApplyResult } from '../core/VpnIpc';
+import {
+  subscribeVpnEvents, unsubscribeVpnEvents, VpnEnvelope,
+  subscribeVpnApplied, unsubscribeVpnApplied, VpnApplyResult,
+  publishVpnCommand, VpnCommand
+} from '../core/VpnIpc';
 import { VpnService } from '../core/VpnService';
 import { RuleSetRepository, HttpResourceFetcher } from '../core/RuleSetRepository';
 import { ResourceValidator } from '../core/ResourceValidator';
@@ -415,21 +419,48 @@ export default class EntryAbility extends UIAbility {
     unsubscribeVpnApplied();
   }
 
-  /** 启动收尾:发布主题强调色(开机自启已按用户要求整体下线)。 */
+  /** 启动收尾:发布主题强调色及外观/交互开关(开机自启已按用户要求整体下线)。 */
   private async applyAccent(): Promise<void> {
     try {
       await initStore(this.context);
       const settings = await loadSettings();
       publishAccent(settings.themeAccent);
+      AppStorage.setOrCreate('liquidGlass', settings.liquidGlass);
+      AppStorage.setOrCreate('hapticFeedback', settings.hapticFeedback);
     } catch (e) {
       LogStore.addLog(`[app] 强调色: ${errText(e)}`);
     }
+  }
+
+  /**
+   * 回到前台时核对 :vpn 扩展存活状态与通知权限:
+   *  - 若 UI 认为 VPN 正在运行,主动发送 query 命令探测扩展实时状态,防后台被杀后界面假在线;
+   *  - 检查通知权限是否开启(常驻通知是个人开发者合规下降低 :vpn 后台回收率的关键)。
+   */
+  private syncForegroundKeepAliveState(): void {
+    const running = AppStorage.get<boolean>('vpnRunning') ?? false;
+    const status = AppStorage.get<string>('vpnStatus') ?? 'disconnected';
+    if (running || (status.length > 0 && status !== 'disconnected')) {
+      const cmd = new VpnCommand();
+      cmd.cmd = 'query';
+      cmd.operationId = `fg-query-${Date.now()}`;
+      publishVpnCommand(cmd);
+    }
+    notificationManager.isNotificationEnabled().then((enabled: boolean) => {
+      AppStorage.setOrCreate('notificationEnabled', enabled);
+      if (!enabled && running) {
+        LogStore.addLog('[app] 检测到通知权限已关闭,常驻通知无法展示可能影响 VPN 后台持续运行');
+      }
+    }).catch(() => {
+      // 忽略查询失败
+    });
   }
 
   onForeground(): void {
     ForegroundFlag.set(true);
     void this.applyAccent();
     this.applyAppearance();
+    this.syncForegroundKeepAliveState();
     this.updateDueSubscriptionsInBackground();
   }
 

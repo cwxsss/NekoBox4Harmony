@@ -19,6 +19,7 @@ export struct StatsBar {
   @StorageLink('vpnDownSpeed') downSpeed: number = 0;
   @StorageLink('vpnRunning') isRunning: boolean = false;
   @StorageLink('vpnStatus') statusText: string = 'disconnected';
+  @StorageLink('liquidGlass') liquidGlass: boolean = true;
   @State private pressed: boolean = false;
   /** 整条可点:连接中测当前节点(对齐安卓 StatsBar.kt/BaseService.kt 的 status 点击) */
   onTap: () => void = (): void => {
@@ -82,9 +83,10 @@ export struct StatsBar {
     .padding({ left: UiSpec.PAGE_PADDING, right: UiSpec.PAGE_PADDING })
     .border({ width: { top: UiSpec.HAIRLINE_WIDTH }, color: $r('app.color.hairline') })
     /* 节点列表挂着 .clip(false),滚动时卡片会画到本条底部边界之外 ⇒ 无背景时
-       速率文字和列表文字直接重叠。底色由资源控制不透明度(#B8 ≈ 72%),深浅色各一份。 */
-    .backdropBlur(20)
-    .backgroundColor($r('app.color.statsbar_bg'))
+       速率文字和列表文字直接重叠。开启 liquidGlass 时使用半透明底色(#B8 ≈ 72%) + backdropBlur(20),
+       关闭时回退实色 surface。 */
+    .backdropBlur(this.liquidGlass ? 20 : 0)
+    .backgroundColor(this.liquidGlass ? $r('app.color.statsbar_bg') : $r('app.color.surface'))
     .visualEffect(pressLightEffect(this.pressed, false))
     .onTouch((event: TouchEvent) => {
       if (event.type === TouchType.Down) {

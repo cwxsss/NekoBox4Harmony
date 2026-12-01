@@ -23,6 +23,7 @@ import { notifyProbeDone } from '../utils/ProbeNotify';
 import { addMessage } from '../model/MessageStore';
 import { statusBarTopVp } from '../common/PageTopInset';
 import { illuminatedEffect, pressLightEffect } from '../common/Effects';
+import { triggerLightHaptic } from '../common/Haptics';
 import { GlowIconButton } from '../common/components/GlowIconButton';
 import { StatsBar } from '../common/components/StatsBar';
 import { HdsMenu, MenuItemData } from '../common/components/FlowMenu';
@@ -642,6 +643,8 @@ struct Index {
       this.profiles = await profilesP;
       this.groups = await groupsP;
       this.settings = await settingsP;
+      AppStorage.setOrCreate('liquidGlass', this.settings.liquidGlass);
+      AppStorage.setOrCreate('hapticFeedback', this.settings.hapticFeedback);
       this.subscriptions = await subsP;
       this.activeConfigUrl = await activeConfigP;
       const multiRaw: string = await multiRawP;
@@ -782,6 +785,7 @@ struct Index {
   }
 
   async toggleVpn(): Promise<void> {
+    triggerLightHaptic(this.settings.hapticFeedback);
     if (this.isRunning) {
       await this.disconnect();
       return;
@@ -796,6 +800,7 @@ struct Index {
 
   /** 点击节点:未运行则选中;运行中点其他节点 = 热切换 */
   async onNodeTap(p: Profile): Promise<void> {
+    triggerLightHaptic(this.settings.hapticFeedback);
     this.selectedId = p.id;
     await writePrefString('selected_profile_id', p.id);
     if (!this.isRunning) {
@@ -3662,6 +3667,30 @@ struct Index {
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
       } else {
+        if (this.importJustCompleted && this.importedCount > 0) {
+          Row({ space: 8 }) {
+            Text(this.emptyBodyText())
+              .fontSize(12)
+              .fontColor($r('app.color.primary'))
+              .layoutWeight(1)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Button($r('app.string.connection_evidence_close'))
+              .height(26)
+              .fontSize(11)
+              .backgroundColor(Color.Transparent)
+              .fontColor($r('app.color.text_2'))
+              .onClick(() => {
+                this.importJustCompleted = false;
+                this.skippedTypes = [];
+              })
+          }
+          .width('100%')
+          .padding({ left: 12, right: 8, top: 8, bottom: 8 })
+          .backgroundColor($r('app.color.surface'))
+          .borderRadius(UiSpec.CARD_RADIUS)
+          .border({ width: UiSpec.HAIRLINE_WIDTH, color: $r('app.color.hairline') })
+        }
         /* 2026-10-24 真机用户反馈:不要侧边节点详情栏(≥840 双栏已撤);
            列表+详情双栏与单列详情视图一并移除,节点信息回归列表行 + 编辑二级页 */
         if (this.sectionVisible('nodes')) {
@@ -4551,6 +4580,8 @@ struct Index {
       SettingsPage({
         onSettingsChanged: (settings: AppSettings) => {
           this.settings = settings;
+          AppStorage.setOrCreate('liquidGlass', settings.liquidGlass);
+          AppStorage.setOrCreate('hapticFeedback', settings.hapticFeedback);
         },
         onOpenDrawer: () => {
           this.openDrawer();
@@ -4876,15 +4907,8 @@ struct ImportDialog {
           .fontColor($r('app.color.text_primary'))
           .onClick(() => this.onPickClipboard())
         Button($r('app.string.confirm'))
-          .backgroundColor(this.litKey === 'pb:Index:4' ? $r('app.color.primary') : $r('app.color.surface'))
-          .fontColor(this.litKey === 'pb:Index:4' ? $r('app.color.surface') : $r('app.color.text_primary'))
-          .onTouch((event: TouchEvent) => {
-            if (event.type === TouchType.Down) {
-              this.litKey = 'pb:Index:4';
-            } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
-              this.litKey = '';
-            }
-          })
+          .backgroundColor($r('app.color.surface'))
+          .fontColor($r('app.color.text_primary'))
           .onClick(() => {
             const t = this.text;
             if (this.controller !== undefined) {

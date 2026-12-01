@@ -423,7 +423,7 @@ func TestK2V3ExportsContract(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读取 main.go 失败: %v", err)
 	}
-	text := string(mainGo)
+	text := strings.ReplaceAll(string(mainGo), "\r\n", "\n")
 
 	// V3 五导出必须带 //export 且签名与契约一致(export 指令与 func 之间允许
 	// 有文档注释行,分开断言)。
